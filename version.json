@@ -1,6 +1,6 @@
 {
-"version": "2026.11.11-0243",
-"date": "2026-11-11",
+"version": "2026.12.04-1508",
+"date": "2026-12-04",
 "core": [
 {
 "p": "index.html",
@@ -29,8 +29,8 @@
 },
 {
 "p": "data/building.json",
-"size": 1433725,
-"sha": "f95ac1ff6e1059592a67feca0508bf4b9aaede0fd79ee7777c2f1fbcf5151dc7"
+"size": 1433905,
+"sha": "21b42aa1b36e02c9373833a5d220850bc63aa5a9abca186a8f3da4555680d58f"
 },
 {
 "p": "vendor/three/three.module.js",
