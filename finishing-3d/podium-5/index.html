@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Uptown T3 &amp; T4 – Podium 5 3D Finishing Model</title>
+<meta name="claude:search" content="Interactive 3D model of a building's Podium 5, Level 1 and Level 2, rebuilt from finishing-layout and structural general-arrangement shop drawings. Orbit or walk through stacked floors, switch levels, search a room and tap it to see its floor, skirting, wall and ceiling finishes with conflict notes. Dark viewport with colour-coded room pins, like a lightweight BIM viewer.">
+<style>
+/* VOICE: site-office technical, calm and exact
+   IDEA: a BIM viewer — the stacked shop drawings become floors you can walk
+   PICTURE: the 3D model fills the screen; a room card slides in on tap
+   COLOUR and TYPE: slate night ground, concrete grey walls, amber accent; IBM Plex Sans
+   LAYOUT: full-bleed canvas, slim top bar, card right (bottom sheet on phones) */
+:root{color-scheme:dark;--bg:#0e141b;--panel:#16202b;--line:#2a3846;--ink:#e8eef4;--mute:#93a4b5;--acc:#f2a541;--ok:#3fbf6f;--bad:#e5534b;--note:#e8a33d;--id:#5b8def;--ten:#b07ce6}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:15px/1.45 "IBM Plex Sans",system-ui,sans-serif;overflow:hidden}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+button,input{font:inherit;color:inherit}
+</style>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;600&display=swap">
+</head>
+<body>
+<style>
+#bar{position:fixed;left:0;right:0;top:0;z-index:5;display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 12px;background:linear-gradient(#0e141bf2,#0e141bcc);border-bottom:1px solid var(--line)}
+#bar h1{font-size:16px;margin:0 10px 0 0;font-weight:600;white-space:nowrap}
+#bar h1 small{display:block;font-weight:400;color:var(--mute);font-size:12px}
+.chip{min-height:40px;padding:0 14px;border-radius:20px;border:1px solid var(--line);background:var(--panel);cursor:pointer}
+.chip[aria-pressed=true]{background:var(--acc);color:#1b1206;border-color:var(--acc);font-weight:600}
+#q{min-height:40px;width:170px;padding:0 12px;border-radius:20px;border:1px solid var(--line);background:#0b1016;font-size:16px}
+#view{position:fixed;inset:0}
+#card{position:fixed;z-index:6;right:12px;top:76px;width:min(380px,calc(100vw - 24px));max-height:calc(100vh - 92px);overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;display:none;box-shadow:0 12px 40px #0008}
+#card h2{margin:0;font-size:24px;line-height:1.1}#card .no{color:var(--mute);font-size:13px}
+#card .st{margin:10px 0;padding:6px 10px;border-radius:8px;font-weight:600;color:#fff;font-size:13px}
+#card table{width:100%;border-collapse:collapse;font-size:14px}#card td{border-top:1px solid var(--line);padding:7px 4px;vertical-align:top}#card td:first-child{color:var(--mute);width:84px}
+#card b.c{color:var(--acc)}#card ul{padding-left:18px;margin:8px 0 0;font-size:14px}
+#card .x{float:right;min-width:40px;min-height:40px;border:0;background:none;font-size:22px;cursor:pointer}
+#legend{position:fixed;left:12px;bottom:12px;z-index:5;background:#16202be6;border:1px solid var(--line);border-radius:10px;padding:8px 12px;font-size:12px;color:var(--mute)}
+#legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin:0 4px 0 10px;vertical-align:-1px}#legend i:first-child{margin-left:0}
+#walk{position:fixed;right:12px;bottom:12px;z-index:5;display:none;grid-template-columns:repeat(3,48px);gap:6px}
+#walk button{height:48px;border-radius:10px;border:1px solid var(--line);background:var(--panel);font-size:18px}
+#load{position:fixed;inset:0;display:grid;place-items:center;z-index:9;background:var(--bg);color:var(--mute)}
+#tip{position:fixed;z-index:7;pointer-events:none;background:#000c;padding:3px 8px;border-radius:6px;font-size:12px;display:none}
+@media(max-width:600px){#bar h1{width:100%}#q{width:120px}#card{top:auto;bottom:0;right:0;width:100%;max-height:55vh;border-radius:14px 14px 0 0}#legend{display:none}}
+</style>
+<div id="bar">
+  <h1>Uptown T3 &amp; T4 — Podium 5 — 3D finishing model<small>FFL +26.250 — ASC finishing layouts + structural GA</small></h1>
+  <button class="chip" data-lv="ALL" aria-pressed="true">All</button>
+  <button class="chip" data-lv="P05" aria-pressed="false">P05</button>
+  <button class="chip" data-lv="L01" aria-pressed="false">L1</button>
+  <button class="chip" data-lv="L02" aria-pressed="false">L2</button>
+  <button class="chip" id="bx" aria-pressed="false">Explode</button>
+  <button class="chip" id="bw" aria-pressed="true">Walls</button>
+  <button class="chip" id="bs" aria-pressed="true">Structure</button>
+  <button class="chip" id="bk" aria-pressed="false">Walk</button>
+  <input id="q" list="rl" placeholder="Find room…" aria-label="Find room"><datalist id="rl"></datalist>
+</div>
+<div id="view"></div>
+<div id="tip"></div>
+<div id="card" role="dialog" aria-live="polite"></div>
+<div id="legend"><i style="background:var(--ok)"></i>As per schedule<i style="background:var(--bad)"></i>Conflict<i style="background:var(--note)"></i>Note<i style="background:var(--id)"></i>By ID<i style="background:var(--ten)"></i>By tenant<br><span style="display:inline-block;width:10px;height:10px;background:#8d99a6;margin-right:4px"></span>Concrete (structural GA) <span style="display:inline-block;width:10px;height:10px;background:#d8dee4;margin:0 4px 0 10px"></span>Walls (finishing layout)</div>
+<div id="walk"><span></span><button data-m="f" aria-label="Forward">▲</button><span></span><button data-m="l" aria-label="Left">◀</button><button data-m="b" aria-label="Back">▼</button><button data-m="r" aria-label="Right">▶</button></div>
+<div id="load">Loading model… <span id="lp"></span></div>
+<script>window.ONLY="P05";window.BASE="../";</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+{
+const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const ONLY=window.ONLY||'',BASE=window.BASE||'';const COL={OK:'#3fbf6f',CONFLICT:'#e5534b',NOTE:'#e8a33d',ID:'#5b8def',TEN:'#b07ce6'};
+const STXT={OK:'As per schedule',CONFLICT:'Conflict – check before work',NOTE:'Note – read remarks',ID:'By ID (FOH finishes)',TEN:'By tenant / others'};
+const LVN={P05:'Podium 5',L01:'Level 1',L02:'Level 2'};
+const view=$('#view');const R=new THREE.WebGLRenderer({antialias:true});R.setPixelRatio(Math.min(devicePixelRatio,2));view.appendChild(R.domElement);
+const scene=new THREE.Scene();scene.background=new THREE.Color('#0e141b');scene.fog=new THREE.Fog('#0e141b',260,700);
+const cam=new THREE.PerspectiveCamera(50,1,0.1,2000);cam.position.set(-60,140,170);
+const ctl=new THREE.OrbitControls(cam,R.domElement);ctl.enableDamping=true;ctl.target.set(0,4,0);ctl.maxPolarAngle=Math.PI*0.49;
+scene.add(new THREE.HemisphereLight('#dfe9f3','#2a2f36',0.9));const sun=new THREE.DirectionalLight('#fff',0.6);sun.position.set(80,160,60);scene.add(sun);
+const size=()=>{R.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()};addEventListener('resize',size);size();
+let DATA,groups={},pins=[],explode=false,curLv='ALL',walkOn=false;
+const elevOf=lv=>DATA.levels[lv].elev*(explode?2.2:1);
+function texMat(img,opaque){const c=document.createElement('canvas');c.width=img.width;c.height=img.height;const g=c.getContext('2d');g.drawImage(img,0,0);if(!opaque){const d=g.getImageData(0,0,c.width,c.height),p=d.data;for(let i=0;i<p.length;i+=4){const l=(p[i]+p[i+1]+p[i+2])/3;p[i+3]=l>232?28:255}g.putImageData(d,0,0)}const t=new THREE.CanvasTexture(c);t.anisotropy=4;return new THREE.MeshBasicMaterial({map:t,transparent:!opaque,side:THREE.DoubleSide,depthWrite:opaque})}
+function quad(c,mat){const g=new THREE.BufferGeometry();const v=c.map(([x,z])=>[x,0,z]);g.setAttribute('position',new THREE.Float32BufferAttribute([...v[0],...v[1],...v[2],...v[3]],3));g.setAttribute('uv',new THREE.Float32BufferAttribute([0,1,1,1,1,0,0,0],2));g.setIndex([0,3,1,1,3,2]);return new THREE.Mesh(g,mat)}
+const wallMat=new THREE.MeshLambertMaterial({color:'#b9c2cb'}),wallMat2=new THREE.MeshLambertMaterial({color:'#d8dee4',transparent:true,opacity:0.92});
+function walls(w,h){const box=new THREE.BoxGeometry(1,1,1);const n=w.kind==='box'?w.b.length:w.s.length;const m=new THREE.InstancedMesh(box,w.kind==='box'?wallMat:wallMat2,n);const o=new THREE.Object3D();
+ for(let i=0;i<n;i++){if(w.kind==='box'){const[a,b,c,d]=w.b[i];o.position.set((a+c)/2,h/2,(b+d)/2);o.rotation.set(0,0,0);o.scale.set(Math.max(Math.abs(c-a),.05),h,Math.max(Math.abs(d-b),.05))}else{const[a,b,c,d]=w.s[i];const L=Math.hypot(c-a,d-b);o.position.set((a+c)/2,h/2,(b+d)/2);o.rotation.set(0,-Math.atan2(d-b,c-a),0);o.scale.set(L,h,0.14)}o.updateMatrix();m.setMatrixAt(i,o.matrix)}m.userData.wall=1;return m}
+
+const strMat=new THREE.MeshLambertMaterial({color:'#8d99a6'}),slabMat=new THREE.MeshLambertMaterial({color:'#5d6b79',transparent:true,opacity:0.55});
+function prism(polys,y0,y1,mat){const pos=[];for(const [v,tri] of polys){for(const t of tri){for(const i of t)pos.push(v[i][0],y1,v[i][1]);for(const i of t)pos.push(v[i][0],y0,v[i][1])}for(let i=0;i<v.length;i++){const a=v[i],b=v[(i+1)%v.length];pos.push(a[0],y0,a[1],b[0],y0,b[1],b[0],y1,b[1],a[0],y0,a[1],b[0],y1,b[1],a[0],y1,a[1])}}const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.computeVertexNormals();mat.side=THREE.DoubleSide;return new THREE.Mesh(g,mat)}
+function pinTex(no,col){const c=document.createElement('canvas');c.width=256;c.height=64;const g=c.getContext('2d');g.fillStyle='#0e141bdd';g.beginPath();g.roundRect?g.roundRect(2,6,252,52,26):g.rect(2,6,252,52);g.fill();g.fillStyle=col;g.beginPath();g.arc(32,32,14,0,7);g.fill();g.fillStyle='#fff';g.font='600 26px IBM Plex Sans,sans-serif';g.fillText(no.replace(/^(P05|P5|L01|L02|L1|L2)-/,''),56,41);return new THREE.CanvasTexture(c)}
+function build(imgs){for(const lv of Object.keys(DATA.levels)){const G=new THREE.Group();G.userData.lv=lv;scene.add(G);groups[lv]=G}
+ DATA.tex.forEach((t,i)=>{const q=quad(t.c,texMat(imgs[i],t.opaque));q.position.y=t.opaque?0.02:0.06;q.renderOrder=t.opaque?0:1;groups[t.level].add(q)});
+ DATA.walls.forEach(w=>groups[w.level].add(walls(w,w.kind==='box'?DATA.levels[w.level].h:DATA.levels[w.level].h)));
+ for(const[lv,ps]of Object.entries(DATA.struct||{})){const m=prism(ps,0,DATA.levels[lv].ff-0.3,strMat);m.userData.str=1;groups[lv].add(m)}
+ (DATA.slabs||[]).forEach(sb=>{if(sb.p)groups[sb.level].add(prism([sb.p],-0.3,-0.02,slabMat))});
+ for(const r of DATA.rooms){const col=COL[r.status]||'#888';const s=new THREE.Sprite(new THREE.SpriteMaterial({map:pinTex(r.no,col),depthTest:false}));s.scale.set(5.6,1.4,1);s.position.set(r.p[0],2.4,r.p[1]);s.userData.room=r;s.renderOrder=5;groups[r.level].add(s);pins.push(s)}
+ $('#rl').innerHTML=DATA.rooms.map(r=>`<option value="${esc(r.no)} ${esc(r.name)}">`).join('');place()}
+function place(){for(const[lv,G]of Object.entries(groups)){G.position.y=elevOf(lv);G.visible=curLv==='ALL'||curLv===lv}}
+const code=c=>({FFR:'Fair face (N/A above)',FF:'Fair face',ID:'By ID',TEN:'By tenant',VAR:'Varies',SOFFIT:''}[c]??c);
+const desc=c=>c==='SOFFIT'?DATA.soffit:(DATA.legend[c]||DATA.legend[(c||'').replace(/\(.*\)/,'')]||'');
+function show(r){const st=r.status||'OK';const row=(l,c)=>`<tr><td>${l}</td><td><b class="c">${esc(code(c))}</b> ${esc(desc(c))}</td></tr>`;
+ $('#card').innerHTML=`<button class="x" aria-label="Close">×</button><div class="no">${esc(r.no)} · ${esc(LVN[r.level])}${r.build?' · floor build-up '+esc(r.build):''}</div><h2>${esc(r.name)}</h2><div class="st" style="background:${COL[st]}">${esc(STXT[st])}</div><table>${row('Floor',r.fl)}${row('Skirting',r.sk)}${row('Wall',r.w)}${row('Ceiling',r.ce)}${r.ce_sched?`<tr><td></td><td style="color:#e5534b">Schedule shows ${esc(r.ce_sched)} – superseded by IFC RCP</td></tr>`:''}<tr><td>Soffit</td><td>${esc(r.soffit||'None shown')}</td></tr><tr><td>EIFS</td><td>${esc(r.eifs||'None')}</td></tr></table>${(r.notes&&r.notes.length)?'<ul>'+r.notes.map(n=>`<li>${esc(n)}</li>`).join('')+'</ul>':''}`;
+ $('#card').style.display='block';$('#card .x').onclick=()=>$('#card').style.display='none'}
+function fly(r){curLv=r.level;sync();place();const y=elevOf(r.level);ctl.target.set(r.p[0],y,r.p[1]);cam.position.set(r.p[0]+18,y+26,r.p[1]+26);show(r)}
+function sync(){document.querySelectorAll('[data-lv]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.lv===curLv))}
+document.querySelectorAll('[data-lv]').forEach(b=>b.onclick=()=>{curLv=b.dataset.lv;sync();place()});
+$('#bx').onclick=e=>{explode=!explode;e.target.setAttribute('aria-pressed',explode);place()};
+$('#bw').onclick=e=>{const on=e.target.getAttribute('aria-pressed')!=='true';e.target.setAttribute('aria-pressed',on);scene.traverse(o=>{if(o.userData.wall)o.visible=on})};
+$('#bs').onclick=e=>{const on=e.target.getAttribute('aria-pressed')!=='true';e.target.setAttribute('aria-pressed',on);scene.traverse(o=>{if(o.userData.str)o.visible=on})};
+$('#q').onchange=e=>{const no=e.target.value.split(' ')[0].toUpperCase();const r=DATA.rooms.find(x=>x.no===no)||DATA.rooms.find(x=>(x.no+' '+x.name).toUpperCase().includes(e.target.value.toUpperCase()));if(r)fly(r)};
+const ray=new THREE.Raycaster(),mv=new THREE.Vector2();let down=null;
+R.domElement.addEventListener('pointerdown',e=>down=[e.clientX,e.clientY]);
+R.domElement.addEventListener('pointerup',e=>{if(!down||Math.hypot(e.clientX-down[0],e.clientY-down[1])>6)return;mv.set(e.clientX/innerWidth*2-1,-e.clientY/innerHeight*2+1);ray.setFromCamera(mv,cam);const h=ray.intersectObjects(pins.filter(p=>p.parent.visible));if(h[0])show(h[0].object.userData.room)});
+R.domElement.addEventListener('pointermove',e=>{if(walkOn&&e.buttons){yaw-=e.movementX*0.004;pitch=Math.max(-1.2,Math.min(1.2,pitch-e.movementY*0.004))}});
+let yaw=0,pitch=0;const keys={};addEventListener('keydown',e=>keys[e.key.toLowerCase()]=1);addEventListener('keyup',e=>keys[e.key.toLowerCase()]=0);
+document.querySelectorAll('#walk button').forEach(b=>{const m=b.dataset.m,k={f:'w',b:'s',l:'a',r:'d'}[m];b.onpointerdown=()=>keys[k]=1;b.onpointerup=b.onpointerleave=()=>keys[k]=0});
+$('#bk').onclick=e=>{walkOn=!walkOn;e.target.setAttribute('aria-pressed',walkOn);ctl.enabled=!walkOn;$('#walk').style.display=walkOn?'grid':'none';if(walkOn){const lv=curLv==='ALL'?'P05':curLv;curLv=lv;sync();place();const t=ctl.target;cam.position.set(t.x,elevOf(lv)+1.6,t.z+6);yaw=0;pitch=0}else{cam.position.set(ctl.target.x+30,ctl.target.y+50,ctl.target.z+60)}};
+function route(){const h=location.hash.slice(1).toUpperCase();if(DATA.levels[h]){curLv=h;sync();place();const y=elevOf(h);const rs=DATA.rooms.filter(r=>r.level===h);const cx=rs.reduce((a,r)=>a+r.p[0],0)/rs.length,cz=rs.reduce((a,r)=>a+r.p[1],0)/rs.length;ctl.target.set(cx,y,cz);cam.position.set(cx-40,y+90,cz+110);return}const r=h&&DATA.rooms.find(x=>x.no===h);if(r)fly(r);else if(ONLY&&!h){location.hash='';const y=0;const rs=DATA.rooms;const cx=rs.reduce((a,r)=>a+r.p[0],0)/rs.length,cz=rs.reduce((a,r)=>a+r.p[1],0)/rs.length;ctl.target.set(cx,elevOf(ONLY),cz);cam.position.set(cx-40,elevOf(ONLY)+90,cz+110)}}
+let last=performance.now();
+(function loop(now){requestAnimationFrame(loop);const dt=Math.min(.05,(now-last)/1000);last=now;
+ if(walkOn){const sp=(keys.shift?9:4.5)*dt;const f=new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw)),r=new THREE.Vector3(Math.cos(yaw),0,-Math.sin(yaw));if(keys.w||keys.arrowup)cam.position.addScaledVector(f,sp);if(keys.s||keys.arrowdown)cam.position.addScaledVector(f,-sp);if(keys.a||keys.arrowleft)cam.position.addScaledVector(r,-sp);if(keys.d||keys.arrowright)cam.position.addScaledVector(r,sp);cam.rotation.set(pitch,yaw,0,'YXZ')}else ctl.update();
+ R.render(scene,cam)})(last);
+(async()=>{try{const lp=$('#lp');const res=await fetch(BASE+'data.json?v=6');DATA=await res.json();if(ONLY){const k=x=>x.level===ONLY;DATA.tex=DATA.tex.filter(k);DATA.walls=DATA.walls.filter(k);DATA.rooms=DATA.rooms.filter(k);DATA.slabs=(DATA.slabs||[]).filter(k);DATA.struct={[ONLY]:DATA.struct[ONLY]};DATA.levels={[ONLY]:DATA.levels[ONLY]};curLv=ONLY;document.querySelectorAll('[data-lv],#bx').forEach(b=>b.style.display='none')}let n=0;const imgs=await Promise.all(DATA.tex.map(async t=>{const b=await (await fetch(BASE+t.file)).blob();const im=await createImageBitmap(b);lp.textContent=(++n)+' / '+DATA.tex.length+' drawings';return im}));build(imgs);$('#load').remove();route();addEventListener('hashchange',route)}catch(err){$('#load').textContent='Could not load the model: '+err.message}})();
+}
+</script>
+</body>
+</html>
