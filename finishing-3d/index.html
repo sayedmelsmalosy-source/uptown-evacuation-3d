@@ -117,7 +117,7 @@ let last=performance.now();
 (function loop(now){requestAnimationFrame(loop);const dt=Math.min(.05,(now-last)/1000);last=now;
  if(walkOn){const sp=(keys.shift?9:4.5)*dt;const f=new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw)),r=new THREE.Vector3(Math.cos(yaw),0,-Math.sin(yaw));if(keys.w||keys.arrowup)cam.position.addScaledVector(f,sp);if(keys.s||keys.arrowdown)cam.position.addScaledVector(f,-sp);if(keys.a||keys.arrowleft)cam.position.addScaledVector(r,-sp);if(keys.d||keys.arrowright)cam.position.addScaledVector(r,sp);cam.rotation.set(pitch,yaw,0,'YXZ')}else ctl.update();
  R.render(scene,cam)})(last);
-(async()=>{try{const lp=$('#lp');const res=await fetch('data.json');DATA=await res.json();let n=0;const imgs=await Promise.all(DATA.tex.map(async t=>{const b=await (await fetch(t.file)).blob();const im=await createImageBitmap(b);lp.textContent=(++n)+' / '+DATA.tex.length+' drawings';return im}));build(imgs);$('#load').remove();route();addEventListener('hashchange',route)}catch(err){$('#load').textContent='Could not load the model: '+err.message}})();
+(async()=>{try{const lp=$('#lp');const res=await fetch('data.json?v=5');DATA=await res.json();let n=0;const imgs=await Promise.all(DATA.tex.map(async t=>{const b=await (await fetch(t.file)).blob();const im=await createImageBitmap(b);lp.textContent=(++n)+' / '+DATA.tex.length+' drawings';return im}));build(imgs);$('#load').remove();route();addEventListener('hashchange',route)}catch(err){$('#load').textContent='Could not load the model: '+err.message}})();
 }
 </script>
 </body>
