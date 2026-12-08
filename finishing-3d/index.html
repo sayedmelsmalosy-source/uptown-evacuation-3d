@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Uptown T3 &amp; T4 – Podium 5, L1, L2 3D Finishing Model</title>
-<meta name="claude:search" content="Interactive 3D model of a building's Podium 5, Level 1 and Level 2, rebuilt from finishing-layout shop drawings. Orbit or walk through stacked floors, switch levels, search a room and tap it to see its floor, skirting, wall and ceiling finishes with conflict notes. Dark viewport with colour-coded room pins, like a lightweight BIM viewer.">
+<meta name="claude:search" content="Interactive 3D model of a building's Podium 5, Level 1 and Level 2, rebuilt from finishing-layout and structural general-arrangement shop drawings. Orbit or walk through stacked floors, switch levels, search a room and tap it to see its floor, skirting, wall and ceiling finishes with conflict notes. Dark viewport with colour-coded room pins, like a lightweight BIM viewer.">
 <style>
 /* VOICE: site-office technical, calm and exact
    IDEA: a BIM viewer — the stacked shop drawings become floors you can walk
@@ -43,20 +43,21 @@ button,input{font:inherit;color:inherit}
 @media(max-width:600px){#bar h1{width:100%}#q{width:120px}#card{top:auto;bottom:0;right:0;width:100%;max-height:55vh;border-radius:14px 14px 0 0}#legend{display:none}}
 </style>
 <div id="bar">
-  <h1>Uptown T3 &amp; T4 — 3D finishing model<small>Podium 5 · Level 1 · Level 2 — from ASC finishing shop drawings</small></h1>
+  <h1>Uptown T3 &amp; T4 — 3D finishing model<small>Podium 5 · Level 1 · Level 2 — ASC finishing layouts + structural GA</small></h1>
   <button class="chip" data-lv="ALL" aria-pressed="true">All</button>
   <button class="chip" data-lv="P05" aria-pressed="false">P05</button>
   <button class="chip" data-lv="L01" aria-pressed="false">L1</button>
   <button class="chip" data-lv="L02" aria-pressed="false">L2</button>
   <button class="chip" id="bx" aria-pressed="false">Explode</button>
   <button class="chip" id="bw" aria-pressed="true">Walls</button>
+  <button class="chip" id="bs" aria-pressed="true">Structure</button>
   <button class="chip" id="bk" aria-pressed="false">Walk</button>
   <input id="q" list="rl" placeholder="Find room…" aria-label="Find room"><datalist id="rl"></datalist>
 </div>
 <div id="view"></div>
 <div id="tip"></div>
 <div id="card" role="dialog" aria-live="polite"></div>
-<div id="legend"><i style="background:var(--ok)"></i>As per schedule<i style="background:var(--bad)"></i>Conflict<i style="background:var(--note)"></i>Note<i style="background:var(--id)"></i>By ID<i style="background:var(--ten)"></i>By tenant</div>
+<div id="legend"><i style="background:var(--ok)"></i>As per schedule<i style="background:var(--bad)"></i>Conflict<i style="background:var(--note)"></i>Note<i style="background:var(--id)"></i>By ID<i style="background:var(--ten)"></i>By tenant<br><span style="display:inline-block;width:10px;height:10px;background:#8d99a6;margin-right:4px"></span>Concrete (structural GA) <span style="display:inline-block;width:10px;height:10px;background:#d8dee4;margin:0 4px 0 10px"></span>Walls (finishing layout)</div>
 <div id="walk"><span></span><button data-m="f" aria-label="Forward">▲</button><span></span><button data-m="l" aria-label="Left">◀</button><button data-m="b" aria-label="Back">▼</button><button data-m="r" aria-label="Right">▶</button></div>
 <div id="load">Loading model… <span id="lp"></span></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -80,10 +81,15 @@ function quad(c,mat){const g=new THREE.BufferGeometry();const v=c.map(([x,z])=>[
 const wallMat=new THREE.MeshLambertMaterial({color:'#b9c2cb'}),wallMat2=new THREE.MeshLambertMaterial({color:'#d8dee4',transparent:true,opacity:0.92});
 function walls(w,h){const box=new THREE.BoxGeometry(1,1,1);const n=w.kind==='box'?w.b.length:w.s.length;const m=new THREE.InstancedMesh(box,w.kind==='box'?wallMat:wallMat2,n);const o=new THREE.Object3D();
  for(let i=0;i<n;i++){if(w.kind==='box'){const[a,b,c,d]=w.b[i];o.position.set((a+c)/2,h/2,(b+d)/2);o.rotation.set(0,0,0);o.scale.set(Math.max(Math.abs(c-a),.05),h,Math.max(Math.abs(d-b),.05))}else{const[a,b,c,d]=w.s[i];const L=Math.hypot(c-a,d-b);o.position.set((a+c)/2,h/2,(b+d)/2);o.rotation.set(0,-Math.atan2(d-b,c-a),0);o.scale.set(L,h,0.14)}o.updateMatrix();m.setMatrixAt(i,o.matrix)}m.userData.wall=1;return m}
+
+const strMat=new THREE.MeshLambertMaterial({color:'#8d99a6'}),slabMat=new THREE.MeshLambertMaterial({color:'#5d6b79',transparent:true,opacity:0.55});
+function prism(polys,y0,y1,mat){const pos=[];for(const p of polys){const v=p.map(([x,z])=>new THREE.Vector2(x,z));if(THREE.ShapeUtils.isClockWise(v))v.reverse();let tri;try{tri=THREE.ShapeUtils.triangulateShape(v,[])}catch(e){continue}for(const t of tri){for(const i of [t[0],t[2],t[1]])pos.push(v[i].x,y1,v[i].y);for(const i of t)pos.push(v[i].x,y0,v[i].y)}for(let i=0;i<v.length;i++){const a=v[i],b=v[(i+1)%v.length];pos.push(a.x,y0,a.y,b.x,y0,b.y,b.x,y1,b.y,a.x,y0,a.y,b.x,y1,b.y,a.x,y1,a.y)}}const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.computeVertexNormals();const m=new THREE.Mesh(g,mat);m.material.side=THREE.DoubleSide;return m}
 function pinTex(no,col){const c=document.createElement('canvas');c.width=256;c.height=64;const g=c.getContext('2d');g.fillStyle='#0e141bdd';g.beginPath();g.roundRect?g.roundRect(2,6,252,52,26):g.rect(2,6,252,52);g.fill();g.fillStyle=col;g.beginPath();g.arc(32,32,14,0,7);g.fill();g.fillStyle='#fff';g.font='600 26px IBM Plex Sans,sans-serif';g.fillText(no.replace(/^(P05|P5|L01|L02|L1|L2)-/,''),56,41);return new THREE.CanvasTexture(c)}
 function build(imgs){for(const lv of Object.keys(DATA.levels)){const G=new THREE.Group();G.userData.lv=lv;scene.add(G);groups[lv]=G}
  DATA.tex.forEach((t,i)=>{const q=quad(t.c,texMat(imgs[i],t.opaque));q.position.y=t.opaque?0.02:0.06;q.renderOrder=t.opaque?0:1;groups[t.level].add(q)});
  DATA.walls.forEach(w=>groups[w.level].add(walls(w,w.kind==='box'?DATA.levels[w.level].h:DATA.levels[w.level].h)));
+ for(const[lv,ps]of Object.entries(DATA.struct||{})){const m=prism(ps,0,DATA.levels[lv].ff-0.3,strMat);m.userData.str=1;groups[lv].add(m)}
+ (DATA.slabs||[]).forEach(sb=>{const m=prism([sb.p],-0.3,-0.02,slabMat);groups[sb.level].add(m)});
  for(const r of DATA.rooms){const col=COL[r.status]||'#888';const s=new THREE.Sprite(new THREE.SpriteMaterial({map:pinTex(r.no,col),depthTest:false}));s.scale.set(5.6,1.4,1);s.position.set(r.p[0],2.4,r.p[1]);s.userData.room=r;s.renderOrder=5;groups[r.level].add(s);pins.push(s)}
  $('#rl').innerHTML=DATA.rooms.map(r=>`<option value="${esc(r.no)} ${esc(r.name)}">`).join('');place()}
 function place(){for(const[lv,G]of Object.entries(groups)){G.position.y=elevOf(lv);G.visible=curLv==='ALL'||curLv===lv}}
@@ -97,6 +103,7 @@ function sync(){document.querySelectorAll('[data-lv]').forEach(b=>b.setAttribute
 document.querySelectorAll('[data-lv]').forEach(b=>b.onclick=()=>{curLv=b.dataset.lv;sync();place()});
 $('#bx').onclick=e=>{explode=!explode;e.target.setAttribute('aria-pressed',explode);place()};
 $('#bw').onclick=e=>{const on=e.target.getAttribute('aria-pressed')!=='true';e.target.setAttribute('aria-pressed',on);scene.traverse(o=>{if(o.userData.wall)o.visible=on})};
+$('#bs').onclick=e=>{const on=e.target.getAttribute('aria-pressed')!=='true';e.target.setAttribute('aria-pressed',on);scene.traverse(o=>{if(o.userData.str)o.visible=on})};
 $('#q').onchange=e=>{const no=e.target.value.split(' ')[0].toUpperCase();const r=DATA.rooms.find(x=>x.no===no)||DATA.rooms.find(x=>(x.no+' '+x.name).toUpperCase().includes(e.target.value.toUpperCase()));if(r)fly(r)};
 const ray=new THREE.Raycaster(),mv=new THREE.Vector2();let down=null;
 R.domElement.addEventListener('pointerdown',e=>down=[e.clientX,e.clientY]);
