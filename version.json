@@ -1,6 +1,6 @@
 {
-"version": "2026.12.04-1508",
-"date": "2026-12-04",
+"version": "2026.12.29-1058",
+"date": "2026-12-29",
 "core": [
 {
 "p": "index.html",
@@ -29,8 +29,8 @@
 },
 {
 "p": "data/building.json",
-"size": 1433905,
-"sha": "21b42aa1b36e02c9373833a5d220850bc63aa5a9abca186a8f3da4555680d58f"
+"size": 1458812,
+"sha": "c21d1165d3d3172b9525b6eaf611bd72edc9f7034f8eb00f9fbc6c31182ea294"
 },
 {
 "p": "vendor/three/three.module.js",
@@ -5733,8 +5733,8 @@
 "GF": [
 {
 "p": "tex/evac_gf.jpg",
-"size": 604094,
-"sha": "83a9cd53cf79eb1597fe05f6572e30db8bca1475a2199e61f684ad3aa72a0aa0"
+"size": 577396,
+"sha": "a9992a96ca2944bddb8a0fccc84fc21ea1cb01d7cbb93b20e269c99ab2066674"
 }
 ],
 "P1": [
